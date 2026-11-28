@@ -66,59 +66,12 @@ endforeach()
 
 enable_language(CXX)
 set(CMAKE_CXX_STANDARD 17)
-set(FM_SOURCES
-    "${RUNNER_ROOT}/audio/ym2612_ymfm.cpp"
-    "${RUNNER_ROOT}/external/ymfm/src/ymfm_opn.cpp"
-    "${RUNNER_ROOT}/external/ymfm/src/ymfm_ssg.cpp"
-    "${RUNNER_ROOT}/external/ymfm/src/ymfm_adpcm.cpp"
-    "${RUNNER_ROOT}/external/ymfm/src/ymfm_pcm.cpp"
-)
 
 option(GEN_ENABLE_TRACE
     "Build the TCP cmd server + observability rings (frame_snapshots). OFF for release." ON)
 if(GEN_ENABLE_TRACE)
-    set(GEN_TRACE_SOURCES
-        "${RUNNER_ROOT}/cmd_server.c"
-        "${RUNNER_ROOT}/frame_snapshots.c")
     add_compile_definitions(GEN_ENABLE_TRACE=1)
-else()
-    set(GEN_TRACE_SOURCES "${RUNNER_ROOT}/cmd_server_stub.c")
 endif()
-
-set(RUNNER_SOURCES
-    "${RUNNER_ROOT}/main.c"
-    "${RUNNER_ROOT}/audio.c"
-    ${GEN_TRACE_SOURCES}
-    "${RUNNER_ROOT}/glue.c"
-    "${RUNNER_ROOT}/fiber_compat.c"
-    "${RUNNER_ROOT}/crash_report.c"
-    "${RUNNER_ROOT}/input_script.c"
-    "${RUNNER_ROOT}/reverse_debug.c"
-    "${RUNNER_ROOT}/gamepad.c"
-    "${RUNNER_ROOT}/input_map.c"
-    "${RUNNER_ROOT}/app_config.c"
-    "${RUNNER_ROOT}/chip_trace.c"
-    "${RUNNER_ROOT}/audio/event_queue.c"
-    ${FM_SOURCES}
-    "${RUNNER_ROOT}/audio/sn76489.c"
-    "${RUNNER_ROOT}/audio/mixer.c"
-    "${RUNNER_ROOT}/audio/observability.c"
-    "${RUNNER_ROOT}/cosim_state.c"  # pointer-free end-state hash for benchmarks
-    "${RUNNER_ROOT}/audio/audio_shadow.c"
-    "${RUNNER_ROOT}/audio/fm_shadow.cpp"
-    "${RUNNER_ROOT}/video/color_lut.c"
-)
-
-set(OWN_BACKEND_SOURCES
-    "${RUNNER_ROOT}/video/genesis_vdp.c"
-    "${RUNNER_ROOT}/video/genesis_bus.c"
-    "${RUNNER_ROOT}/video/genesis_machine.c"
-    "${RUNNER_ROOT}/external/superzazu/z80.c")
-
-set(NATIVE_FLOOR_SOURCES
-    "${RUNNER_ROOT}/m68k_interp.c"
-    "${RECOMP_ROOT}/recompiler/src/m68k_decoder.c"
-    "${RECOMP_ROOT}/recompiler/src/rom_parser.c")
 
 option(SONIC_REVERSE_DEBUG
     "Tier-1 reverse-debug instrumentation (WRAM store ring; dev builds)" ON)
@@ -132,6 +85,9 @@ endif()
 
 # add_recomp_mode(<target> <prefix> <game_dir> <rom> <native_port> <unused>)
 include("${RECOMP_ROOT}/cmake/GenesisRecompGenerated.cmake")
+genesisrecomp_runner_sources(RUNNER_SOURCES
+    TRACE "${GEN_ENABLE_TRACE}" REVERSE_DEBUG "${SONIC_REVERSE_DEBUG}")
+
 function(add_recomp_mode TARGET PREFIX GAME_DIR ROM PORT_NATIVE PORT_ORACLE)
     set(GAME "${GAME_DIR}")
     genesisrecomp_add_generated_sources(
@@ -151,7 +107,8 @@ function(add_recomp_mode TARGET PREFIX GAME_DIR ROM PORT_NATIVE PORT_ORACLE)
         "${GAME}"
     )
 
-    add_executable(${TARGET} ${SHARED_SRC} ${OWN_BACKEND_SOURCES} ${NATIVE_FLOOR_SOURCES})
+    add_executable(${TARGET} ${SHARED_SRC})
+    genesisrecomp_runner_target(${TARGET})
     add_dependencies(${TARGET} ${GENERATED_SOURCES_TARGET})
     target_compile_definitions(${TARGET} PRIVATE
         INCLUDE_GENERATED_CODE=1 ENABLE_RECOMPILED_CODE=1 OWN_BACKEND=1
