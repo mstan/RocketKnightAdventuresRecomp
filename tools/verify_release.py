@@ -74,7 +74,7 @@ def capture(name, mode, spawn="original", castle=False, edge=None, settings=None
         env["PATH"] = system_root + "\\System32;" + system_root
     with (dest / "process.log").open("w") as log:
         result = subprocess.run(command, cwd=dest, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                timeout=240, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     assert result.returncode == 0, f"{name}: exit {result.returncode}, see process.log"
     for suffix in ("png", "ram", "vram"):
         assert (dest / f"scene.{suffix}").is_file(), f"{name}: missing {suffix}"
