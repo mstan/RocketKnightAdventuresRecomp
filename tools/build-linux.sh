@@ -6,6 +6,8 @@
 # Release builds always disable tracing and reverse-debug instrumentation.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
+ENGINE="${GENESIS_RECOMP_ROOT:-$REPO/segagenesisrecomp}"
+if [ -z "${GENESIS_RECOMP_ROOT:-}" ] && [ -e "$REPO/engine-local" ]; then ENGINE="$REPO/engine-local"; fi
 VERSION=1.0.3
 JOBS=8
 OUT="$REPO/release-linux"
@@ -26,7 +28,7 @@ done
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || exit 2
 test "$(uname -m)" = x86_64
 cmake -S "$REPO" -B "$BUILD" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release \
-    -DGENESIS_RECOMP_ROOT="$REPO/segagenesisrecomp" -DRKA_BUILD_VERSION="$VERSION" \
+    -DGENESIS_RECOMP_ROOT="$ENGINE" -DRKA_BUILD_VERSION="$VERSION" \
     -DSONIC_REVERSE_DEBUG=OFF -DGEN_ENABLE_TRACE=OFF -DGEN_DEV_TRACE=OFF
 cmake --build "$BUILD" --target RKARecomp -j"$JOBS"
 [ "$PACKAGE" = 1 ] || exit 0
@@ -40,27 +42,11 @@ APPDIR="$WORK/AppDir"
 mkdir -p "$APPDIR"
 
 # Same versioned, SHA-verified tools as SMW; no floating download URLs.
-fetch() {
-    local url="$1" sha="$2" dest="$3"
-    if [ ! -f "$dest" ] || [ "$(sha256sum "$dest" | cut -d' ' -f1)" != "$sha" ]; then
-        curl -fL --retry 3 "$url" -o "$dest.tmp"
-        printf '%s  %s\n' "$sha" "$dest.tmp" | sha256sum -c -
-        mv "$dest.tmp" "$dest"
-    fi
-    chmod +x "$dest"
-}
-LINUXDEPLOY="$BUILD/appimage-tools/linuxdeploy-x86_64.AppImage"
-APPIMAGETOOL="$BUILD/appimage-tools/appimagetool-x86_64.AppImage"
-fetch https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \
-    c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d "$LINUXDEPLOY"
-fetch https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
-    ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$APPIMAGETOOL"
-# Reuse the runtime embedded in the verified appimagetool image. Otherwise
-# appimagetool downloads a floating "continuous" runtime during every build.
-RUNTIME="$BUILD/appimage-tools/runtime-x86_64"
-OFFSET=$("$APPIMAGETOOL" --appimage-offset)
-[[ "$OFFSET" =~ ^[1-9][0-9]*$ ]] || exit 1
-head -c "$OFFSET" "$APPIMAGETOOL" > "$RUNTIME"
+ENGINE="${GENESIS_RECOMP_ROOT:-$REPO/segagenesisrecomp}"
+source "$ENGINE/tools/release/appimage.sh"
+genesis_appimage_tools "$BUILD"
+LINUXDEPLOY="$LINUXDEPLOY_BIN"
+
 convert "$REPO/boxart.tga" -resize 240x240 -background transparent \
     -gravity center -extent 256x256 "$WORK/rka.png"
 cat > "$WORK/rka.desktop" <<EOF
@@ -87,7 +73,7 @@ if find "$APPDIR" -type f | grep -Ei '\.(bin|gen|smd|srm|ram|vram|log|map)$'; th
     echo 'Forbidden file in AppImage' >&2; exit 1
 fi
 APP="$OUT/RocketKnightAdventuresRecomp-linux-x86_64-v$VERSION.AppImage"
-ARCH=x86_64 "$APPIMAGETOOL" --appimage-extract-and-run --runtime-file "$RUNTIME" "$APPDIR" "$APP"
+genesis_package_appimage "$APPDIR" "$APP"
 chmod +x "$APP"
 (cd "$OUT"; sha256sum "$(basename "$APP")" > "$(basename "$APP").sha256")
 echo "Built $APP"
