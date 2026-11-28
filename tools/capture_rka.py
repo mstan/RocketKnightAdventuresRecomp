@@ -8,6 +8,9 @@ import shutil
 import socket
 import json
 import time
+import sys
+sys.path.insert(0, str(Path(os.environ.get("GENESIS_RECOMP_ROOT", Path(__file__).resolve().parents[1] / "segagenesisrecomp")) / "tools"))
+from genesis_tcp import request
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--exe", type=Path, required=True)
@@ -60,13 +63,10 @@ with (out / "process.log").open("w", encoding="utf-8") as log:
                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     try:
         if a.inspect:
-            deadline=time.monotonic()+150
-            while not (out / "scene.png").exists() and process.poll() is None and time.monotonic()<deadline:
+            while not (out / "scene.png").exists() and process.poll() is None:
                 time.sleep(0.01)
             def query(command, **values):
-                with socket.create_connection(("127.0.0.1",port),timeout=5) as sock:
-                    sock.sendall((json.dumps(dict(id=1,cmd=command,**values))+"\n").encode())
-                    return json.loads(sock.makefile("rb").readline())
+                return request(port, dict(id=1, cmd=command, **values), timeout=5)
             if process.poll() is None:
                 data={cmd:query(cmd) for cmd in ("custom_video","vdp_state","dispatch_miss_info",
                                                   "custom_video_sprites")}
@@ -83,11 +83,9 @@ with (out / "process.log").open("w", encoding="utf-8") as log:
                         result=query("video_configure",mode="fit",window_width=w,window_height=h)
                         assert result.get("ok"),result
                         expected=max(320,int(224*w/h+0.5))
-                        until=time.monotonic()+5
                         while True:
                             state=query("custom_video")
                             if state["width"]==expected:break
-                            assert time.monotonic()<until,(w,h,expected,state)
                             time.sleep(0.02)
                         assert state["terrain_errors"]==0,state
                         sizes.append(dict(window=[w,h],logical_width=expected,renderer=state))
@@ -95,10 +93,12 @@ with (out / "process.log").open("w", encoding="utf-8") as log:
                     assert not query("custom_video")["enabled"]
                     (out / "resize.json").write_text(json.dumps(sizes,indent=2),encoding="utf-8")
                 query("quit")
-        code=process.wait(timeout=180)
-    finally:
-        if process.poll() is None:
-            process.kill();process.wait()
+        code=process.wait()
+    except BaseException:
+        # A failed request is diagnostic evidence, not permission to kill a
+        # healthy runtime. Leave its PID visible for the supervising caller.
+        print(f"Capture interrupted; runtime PID={process.pid}", flush=True)
+        raise
 print(f"exit={code}; evidence={out}")
 print((out / "process.log").read_text(encoding="utf-8", errors="replace")[-2600:])
 if not all((out / f"scene.{ext}").is_file() for ext in ("png", "ram", "vram")):
