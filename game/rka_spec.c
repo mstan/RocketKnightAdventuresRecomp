@@ -77,13 +77,6 @@ const GameSpec g_game_spec = {
     .z80_step               = rkaz80_step,
 #endif
 
-    /* RKA has no community disasm, so static discovery is heuristic and
-     * WILL have holes (state-table case bodies never reached during attract
-     * capture — the full-charge ricochet spin-lock at $00D84C). Run the
-     * tier-3 miss fallback always-on: a miss executes correctly on the
-     * interpreter capsule and feeds floor_coverage.toml for the next regen. */
-    .tier3_floor_default    = 1,
-
     /* No battery SRAM (header carries no "RA"); sram_start/end stay 0. */
 
     .call_entry_point       = rka_call_entry_point,
