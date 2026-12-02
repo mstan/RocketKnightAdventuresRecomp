@@ -4,7 +4,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Version,
-  [string]$BuildDir = 'build-release/Release',
+  [string]$BuildDir = 'build-release/bin',
   [string]$Python = 'python',
   [string[]]$RuntimeBinDir = @(),
   [string]$EngineRoot = ''
@@ -13,6 +13,9 @@ $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?$') { throw 'Invalid version' }
 $root = Split-Path -Parent $PSScriptRoot
 $build = if ([IO.Path]::IsPathRooted($BuildDir)) { $BuildDir } else { Join-Path $root $BuildDir }
+$profileEngine = if ($EngineRoot) { $EngineRoot } elseif ($env:GENESIS_RECOMP_ROOT) { $env:GENESIS_RECOMP_ROOT } else { Join-Path $root 'segagenesisrecomp' }
+. "$profileEngine/tools/release/GenesisRelease.ps1"
+Assert-GenesisReleaseBuild -BuildDir $build
 $out = Join-Path $root 'release-stage'
 $name = "RocketKnightAdventuresRecomp-windows-x64-v$Version"
 $stage = Join-Path $out "$name-$([Guid]::NewGuid().ToString('N'))"
@@ -24,4 +27,4 @@ Copy-Item -LiteralPath (Join-Path $build 'SDL2.dll') -Destination $stage
 if ($LASTEXITCODE) { throw 'Release payload validation failed' }
 $engine = if ($EngineRoot) { $EngineRoot } elseif ($env:GENESIS_RECOMP_ROOT) { $env:GENESIS_RECOMP_ROOT } else { Join-Path $root 'segagenesisrecomp' }
 . "$engine/tools/release/GenesisRelease.ps1"
-Complete-GenesisReleaseStage -StageDir $stage -Archive $zip -SearchDirs (@($build) + $RuntimeBinDir)
+Complete-GenesisReleaseStage -BuildDir $build -StageDir $stage -Archive $zip -SearchDirs (@($build) + $RuntimeBinDir)

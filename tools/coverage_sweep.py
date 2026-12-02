@@ -111,7 +111,7 @@ def run_area(area):
     # Native runs record only interpreter-floor PCs; force-interp records all.
     cmd += ['--exec-coverage-out', str(run / 'exec_pcs.txt')]
     if a.force_interp:
-        env['GENESIS_FORCE_INTERP'] = '1'
+        raise SystemExit('Runtime interpreter override was removed. Supply an executable from a named GENESIS_EXECUTION_PROFILE=lle build and omit --force-interp.')
     with (run / 'process.log').open('w') as log:
         proc = subprocess.Popen(cmd, cwd=run, env=env, stdout=log, stderr=subprocess.STDOUT,
                                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))

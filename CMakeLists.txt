@@ -68,16 +68,10 @@ endforeach()
 enable_language(CXX)
 set(CMAKE_CXX_STANDARD 17)
 
-option(GEN_ENABLE_TRACE
-    "Build the TCP cmd server + observability rings (frame_snapshots). OFF for release." ON)
 if(GEN_ENABLE_TRACE)
     add_compile_definitions(GEN_ENABLE_TRACE=1)
 endif()
 
-option(SONIC_REVERSE_DEBUG
-    "Tier-1 reverse-debug instrumentation (WRAM store ring; dev builds)" ON)
-option(GEN_DEV_TRACE
-    "Compile the dev chip/snd trace rings + dumps (NEVER in release builds)" OFF)
 
 set(COMMON_LIBS SDL2::SDL2main SDL2::SDL2)
 if(WIN32)

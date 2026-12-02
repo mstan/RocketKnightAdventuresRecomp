@@ -22,9 +22,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#ifdef GENESIS_Z80_RECOMP
-#include "rkaz80_step.h"
-#endif
 
 /* ---- Entry-point / interrupt dispatchers (canonical org-0 addresses) ---- */
 static void rka_call_entry_point(void) { recomp_call_addr(0x000208u); }
@@ -73,9 +70,6 @@ const GameSpec g_game_spec = {
      * variants have different code/data layouts and cannot share this recomp. */
     .expected_rom_crc32     = 0xA6EFEC47u,
     .expected_rom_size      = 0x100000u,   /* 1 MB */
-#ifdef GENESIS_Z80_RECOMP
-    .z80_step               = rkaz80_step,
-#endif
 
     /* No battery SRAM (header carries no "RA"); sram_start/end stay 0. */
 

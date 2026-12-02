@@ -1,25 +1,21 @@
+# Product inputs for the shared MinGW build command.
 param(
   [string]$Version = '1.0.3',
   [string]$BuildDir = 'build-release',
-  [string]$CMake = 'C:\Program Files\CMake\bin\cmake.exe',
+  [string]$Rom = '',
   [string]$Python = 'python',
+  [string]$EngineRoot = '',
+  [int]$Jobs = 3,
   [switch]$NoPackage
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$build = if ([IO.Path]::IsPathRooted($BuildDir)) { $BuildDir } else { Join-Path $root $BuildDir }
-$build = [IO.Path]::GetFullPath($build)
-# Windows PowerShell 5.1 wraps redirected native stderr as ErrorRecords.
-# CMake warnings must not become terminating errors; check exit codes instead.
-$ErrorActionPreference = 'Continue'
-& $CMake -S $root -B $build -G 'Visual Studio 17 2022' -A x64 `
-  "-DGENESIS_RECOMP_ROOT=$root/segagenesisrecomp" "-DRKA_BUILD_VERSION=$Version" `
-  -DSONIC_REVERSE_DEBUG=OFF -DGEN_ENABLE_TRACE=OFF -DGEN_DEV_TRACE=OFF `
-  -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
-if ($LASTEXITCODE) { throw 'Release configure failed' }
-& $CMake --build $build --config Release --target RKARecomp --parallel 8
-if ($LASTEXITCODE) { throw 'Release build failed' }
-$ErrorActionPreference = 'Stop'
+$engine = if ($EngineRoot) { $EngineRoot } elseif ($env:GENESIS_RECOMP_ROOT) { $env:GENESIS_RECOMP_ROOT } else { Join-Path $root 'segagenesisrecomp' }
+if (-not $Rom) { $Rom = Join-Path $root 'game/rka.bin' }
+$profile = if ($NoPackage) { 'quick' } else { 'release' }
+& "$engine/tools/build_windows.ps1" -ProjectRoot $root -BuildDir $BuildDir -Profile $profile `
+  -Python $Python -EngineRoot $engine -Jobs $Jobs -CMakeArgs @("-DRKA_BUILD_VERSION=$Version") -Rom @($Rom) -Prefix @('rka') -Target @('RKARecomp')
 if (-not $NoPackage) {
-  & "$PSScriptRoot/make_release.ps1" -Version $Version -BuildDir "$build/Release" -Python $Python
+  $build = if ([IO.Path]::IsPathRooted($BuildDir)) { $BuildDir } else { Join-Path $root $BuildDir }
+  & "$PSScriptRoot/make_release.ps1" -Version $Version -BuildDir "$build/bin" -Python $Python -EngineRoot $engine
 }
