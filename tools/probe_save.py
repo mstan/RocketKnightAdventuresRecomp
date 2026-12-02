@@ -55,7 +55,7 @@ cmd = [str(out / a.exe.name), str(root / 'game/rka.bin'), '--no-launcher', '--be
 cmd += ['--widescreen', a.mode]  # explicit: games may default to widescreen
 cmd += ['--exec-coverage-out', str(out / 'exec_pcs.txt')]
 if a.force_interp:
-    env['GENESIS_FORCE_INTERP'] = '1'
+    raise SystemExit('Runtime interpreter override was removed. Supply an executable from a named GENESIS_EXECUTION_PROFILE=lle build and omit --force-interp.')
 proc = subprocess.Popen(cmd, cwd=out, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 try:

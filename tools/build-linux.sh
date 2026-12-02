@@ -26,13 +26,16 @@ while [ $# -gt 0 ]; do
 done
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] || exit 2
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || exit 2
+PROFILE=quick
+[ "$PACKAGE" = 0 ] || PROFILE=release
 test "$(uname -m)" = x86_64
-cmake -S "$REPO" -B "$BUILD" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release \
+cmake -S "$REPO" -B "$BUILD" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release -DGENESIS_BUILD_PROFILE="$PROFILE" -DGENESIS_EXECUTION_PROFILE=hle \
     -DGENESIS_RECOMP_ROOT="$ENGINE" -DRKA_BUILD_VERSION="$VERSION" \
     -DSONIC_REVERSE_DEBUG=OFF -DGEN_ENABLE_TRACE=OFF -DGEN_DEV_TRACE=OFF
 cmake --build "$BUILD" --target RKARecomp -j"$JOBS"
 [ "$PACKAGE" = 1 ] || exit 0
-BIN="$BUILD/RKARecomp"
+cmake -DGENESIS_RELEASE_BUILD_DIR="$BUILD" -P "$ENGINE/cmake/GenesisRequireRelease.cmake"
+BIN="$BUILD/bin/RKARecomp"
 file "$BIN" | grep -q 'ELF 64-bit.*x86-64'
 mkdir -p "$OUT" "$BUILD/appimage-tools"
 OUT=$(realpath "$OUT")
@@ -60,7 +63,7 @@ Terminal=false
 EOF
 "$LINUXDEPLOY" --appimage-extract-and-run --appdir "$APPDIR" --executable "$BIN" \
     --desktop-file "$WORK/rka.desktop" --icon-file "$WORK/rka.png"
-python3 "$REPO/tools/release/stage_payload.py" --build "$BUILD" \
+python3 "$REPO/tools/release/stage_payload.py" --build "$BUILD/bin" \
     --dest "$APPDIR/usr/bin" --version "$VERSION"
 # Preserve distribution notices for every bundled Linux library, together with
 # package versions/source names and instructions to obtain corresponding source.
