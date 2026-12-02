@@ -34,6 +34,7 @@ else()
     message(STATUS "engine: committed segagenesisrecomp/ submodule")
 endif()
 set(RUNNER_ROOT "${RECOMP_ROOT}/runner")
+include("${RECOMP_ROOT}/cmake/GenesisBuildProfile.cmake" OPTIONAL)
 
 set(SDL2_BUNDLED "${RUNNER_ROOT}/external/SDL2/SDL2-2.28.5")
 if(WIN32)
@@ -130,12 +131,6 @@ function(add_recomp_mode TARGET PREFIX GAME_DIR ROM PORT_NATIVE PORT_ORACLE)
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "${SDL2_BUNDLED}/lib/x64/SDL2.dll" "$<TARGET_FILE_DIR:${t}>"
                 COMMENT "Copying SDL2.dll for ${t}")
-            if(EXISTS "${GAME}/${ROM}")
-                add_custom_command(TARGET ${t} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                        "${GAME}/${ROM}" "$<TARGET_FILE_DIR:${t}>/${ROM}"
-                    COMMENT "Copying ${ROM} for ${t}")
-            endif()
         endif()
     endforeach()
 endfunction()
