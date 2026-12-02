@@ -8,5 +8,14 @@
     "cover": "boxart.tga", "debug_port": 4390,
     "sources": ["game/rka_spec.c", "game/rka_video.c", "game/rka_options.c", "game/rka_cheats.c"],
     "definitions": ["RKA_BUILD_VERSION=\"@version@\""]
-  }]
+  }],
+  "distribution": {
+    "resources": [
+      {
+        "source": "release/README.txt",
+        "destination": "README.txt",
+        "substitute_version": true
+      }
+    ]
+  }
 }
