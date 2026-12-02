@@ -1,7 +1,7 @@
 {
   "format": 1,
   "project": "RocketKnightAdventuresRecomp",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "programs": [{
     "target": "RKARecomp", "name": "Rocket Knight Adventures",
     "prefix": "rka", "game": "game", "rom": "rka.bin",

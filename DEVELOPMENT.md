@@ -1,3 +1,8 @@
+> Historical bring-up notes. Pending items and paths below describe that
+> checkout, not the current shared-engine contract. Current source builds and
+> packaging use README.md and RELEASING.md. The current engine keeps its native
+> path on by default and always links and counts the interpreter fallback.
+
 # RocketKnightAdventuresRecomp — Development Log
 
 Native static recompilation of **Rocket Knight Adventures** (Konami, 1993)
@@ -149,21 +154,22 @@ protects oracle-less S1/S2.
    the Sonic 2 CPZ fix. Static audit reports `INTERIOR_UNRESOLVED = 0`, so
    the producing path is a runtime-computed `jmp (aN)` whose index resolves
    to an interior label; investigate next.
-3. **S&K / S3K native rebuild + boot_smoke** for the regenerated output
-   (commit `ac9cc2f`) — additive-discovery + stale-field catch-up, pending
-   E2E verification.
+3. **Historical cross-title integration checks.** The original bring-up
+   used snapshot/comparison helpers that have since been retired. Those
+   pending checks are not current build or release requirements.
 4. **EU ROM** support (`(E).bin`) — deferred (PAL timing).
-5. **Tier-3 interpreter floor** default OFF for RKA; ON vs OFF is identical
-   here (its charter declines interior-label misses), 0 floor activity.
+5. **Historical interpreter-floor observation.** That bring-up checkout
+   reported no floor activity. Current shared-engine builds always keep the
+   counted interpreter linked; the earlier disabled-floor setting is retired.
 
 ## Discipline notes
 
-- Disasm is ground truth; RKA's "literal oracle" is raw-ROM capstone
-  disassembly via the `segagenesisrecomp/rka/*.py` probes. No behavioral
-  oracle exists (`_oracle` unbuilt; `rka_hybrid_table.c` is a stub).
+- The initial raw-ROM disassembly probes and their engine-local game paths
+  are retired. Keep current discovery inputs and game-specific data here in
+  the title; use the shared engine tools and build entry.
 - Never edit generated C — fix `recompiler/src/` and regenerate.
 - A dispatch miss is a discovery/codegen failure to fix at the generator,
   never papered over with stubs.
-- One runtime instance at a time; `Stop-Process RKARecomp` before launch.
+- Keep runtime ownership explicit; preserve other active game instances.
 - ROM is the canonical stock dump (verify MD5 before recompiling); never
   patch in place. Releases never ship the ROM, `_oracle`, or `GenesisRecomp.exe`.
