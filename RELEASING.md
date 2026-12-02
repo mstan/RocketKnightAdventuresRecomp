@@ -26,13 +26,13 @@ profile is for development and is refused by the release packager.
 Windows:
 
 ```sh
-python segagenesisrecomp/tools/package_title.py --title title.json --build-dir /path/to/build-release --platform windows --output /path/to/artifacts/RKARecomp-windows-x64-v1.0.3.zip
+python segagenesisrecomp/tools/package_title.py --title title.json --build-dir /path/to/build-release --platform windows --output /path/to/artifacts/RKARecomp-windows-x64-v1.0.4.zip
 ```
 
 Linux, from the Linux build host:
 
 ```sh
-python segagenesisrecomp/tools/package_title.py --title title.json --build-dir /path/to/build-release --platform linux --format appimage --output /path/to/artifacts/RKARecomp-linux-x86_64-v1.0.3.AppImage
+python segagenesisrecomp/tools/package_title.py --title title.json --build-dir /path/to/build-release --platform linux --format appimage --output /path/to/artifacts/RKARecomp-linux-x86_64-v1.0.4.AppImage
 ```
 
 Use the current manifest version in filenames. `--format tar` creates a Linux
