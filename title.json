@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "project": "RocketKnightAdventuresRecomp",
+  "version": "1.0.3",
+  "programs": [{
+    "target": "RKARecomp", "name": "Rocket Knight Adventures",
+    "prefix": "rka", "game": "game", "rom": "rka.bin",
+    "cover": "boxart.tga", "debug_port": 4390,
+    "sources": ["game/rka_spec.c", "game/rka_video.c", "game/rka_options.c", "game/rka_cheats.c"],
+    "definitions": ["RKA_BUILD_VERSION=\"@version@\""]
+  }]
+}
