@@ -159,32 +159,43 @@ do not attach your ROM.
 
 ## Building from source
 
-Clone with submodules, then place the supported ROM at `game/rka.bin`:
+Clone with submodules, then pass the path to your original supported ROM to
+the shared engine build command:
 
 ```sh
 git clone --recurse-submodules https://github.com/mstan/RocketKnightAdventuresRecomp.git
 cd RocketKnightAdventuresRecomp
 ```
 
-**Windows:** install Visual Studio 2022 with C++ build tools, CMake, and Python 3.
-
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --target RKARecomp --parallel
-./build/Release/RKARecomp.exe
-```
-
-**Linux:** install a C/C++ compiler, CMake, Python 3, `pkg-config`, SDL2
-development headers, and OpenGL development libraries.
+Install CMake 3.24+, Python 3.11+, Git and Ninja. Windows uses MinGW GCC/G++
+with SDL2 from the same installation. Linux uses Clang or GCC, `pkg-config`,
+SDL2 development headers and OpenGL development libraries.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target RKARecomp --parallel
-./build/RKARecomp
+python segagenesisrecomp/tools/build_title.py --title . --rom "/path/to/original/rka.bin" --build-dir ../build/rka
 ```
 
-CMake builds the recompiler and generates the game code from your ROM.
-See [RELEASING.md](RELEASING.md) for production builds and packaging.
+The target and ROM prefix come from `title.json`. The engine reads your ROM
+without changing it and generates C in the build directory. Open
+`../build/rka/bin/RKARecomp` (`.exe` on Windows), select your ROM and choose
+**PLAY**. Repeat the command for incremental builds. Local builds use the quick
+profile with native execution and counted interpreter fallbacks.
+
+### Optimized release packages
+
+Use clean default-branch source and committed engine and UI pins:
+
+```sh
+python segagenesisrecomp/tools/build_title.py --title . --rom "/path/to/original/rka.bin" --build-dir ../build/rka-release --profile release
+python segagenesisrecomp/tools/package_title.py --title title.json --build-dir ../build/rka-release --platform windows --output ../packages/RocketKnightAdventuresRecomp-windows-x64.zip
+```
+
+On a Linux build host, use `--platform linux --format appimage` and an
+`.AppImage` output name for packaging. The packager refuses quick and LLE trees,
+resolves the native runtime dependencies and excludes game images and user data.
+It creates the archive without publishing it. The shared
+[build and packaging guide](https://github.com/mstan/segagenesisrecomp/blob/master/docs/BUILDING.md) covers release
+dependencies and source checks.
 
 ## How it works
 

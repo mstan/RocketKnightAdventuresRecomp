@@ -2,9 +2,9 @@
 build/
 build-*/
 
-# Local-dev engine override (see scripts/link-engine.*): a junction to the
-# shared workspace engine checkout. The COMMITTED engine reference is the
-# `segagenesisrecomp` submodule; engine-local, when present, wins in CMake.
+# Optional local engine checkout. The committed reference is the
+# `segagenesisrecomp` submodule; select an alternate explicitly with
+# build_title.py --engine or GENESIS_RECOMP_ROOT.
 engine-local/
 
 # ROMs / dumps — never commit (canonical dump stays out of tree).
